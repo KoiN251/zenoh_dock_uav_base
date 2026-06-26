@@ -1,0 +1,10 @@
+# Service local để module khác set status cho Dock hoặc UAV.
+# Ví dụ:
+#   Dock: DOCK_READY / DOCK_NOT_READY / DOCK_CONTACTED
+#   UAV:  UAV_APPROACHING / UAV_DISARMED / UAV_WANNA_TAKEOFF
+
+uint8 status
+string reason
+---
+bool accepted
+string reason

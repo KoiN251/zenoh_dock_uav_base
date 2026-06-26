@@ -1,0 +1,26 @@
+uav_core_node:
+  ros__parameters:
+    uav_id: "uav_01"
+    dock_id: "dock_01"
+
+    gps_topic: "/uav/uav_01/gps"
+    status_topic: "/uav/uav_01/status"
+
+    dock_gps_topic: "/dock/dock_01/gps"
+    dock_status_topic: "/dock/dock_01/status"
+
+    status_period_s: 1.0
+    gps_timeout_s: 3.0
+    peer_timeout_s: 3.0
+
+    # PX4 v1.17 topic defaults.
+    px4_global_position_topic: "/fmu/out/vehicle_global_position"
+    px4_local_position_topic: "/fmu/out/vehicle_local_position_v1"
+    px4_input_rc_topic: "/fmu/out/input_rc"
+
+    # RC wanna takeoff config.
+    # PX4 InputRc values[] là PWM raw, channel_index bắt đầu từ 0.
+    wanna_takeoff_rc_enabled: true
+    wanna_takeoff_channel_index: 6
+    wanna_takeoff_pwm_threshold: 1700
+    wanna_takeoff_require_rc_ok: true
