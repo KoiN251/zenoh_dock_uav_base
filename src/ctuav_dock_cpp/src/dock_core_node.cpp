@@ -19,6 +19,7 @@ public:
   DockCoreNode()
   : Node("dock_core_node")
   {
+    // Đọc cấu hình từ YAML/launch. Giá trị sau là default nếu không truyền param.
     dock_id_ = this->declare_parameter<std::string>("dock_id", "dock_01");
     uav_id_ = this->declare_parameter<std::string>("uav_id", "uav_01");
 
@@ -30,14 +31,17 @@ public:
     gps_timeout_s_ = this->declare_parameter<double>("gps_timeout_s", 3.0);
     auto_ready_from_gps_ = this->declare_parameter<bool>("auto_ready_from_gps", true);
 
+    // Publisher chính của Dock: GPS đã lọc và status Dock.
     gps_pub_ = this->create_publisher<LinkGps>(gps_out_topic_, rclcpp::SensorDataQoS());
     status_pub_ = this->create_publisher<LinkStatus>(status_topic_, 10);
 
+    // Nhận GPS raw từ dock_gpsd_bridge_node.
     gps_sub_ = this->create_subscription<LinkGps>(
       gps_raw_topic_,
       rclcpp::SensorDataQoS(),
       std::bind(&DockCoreNode::onGpsRaw, this, std::placeholders::_1));
 
+    // Service local cho module khác set trạng thái Dock.
     set_status_srv_ = this->create_service<SetLinkStatus>(
       "/dock/" + dock_id_ + "/set_status",
       std::bind(
@@ -46,10 +50,12 @@ public:
         std::placeholders::_1,
         std::placeholders::_2));
 
+    // Publish status định kỳ theo status_period_s.
     status_timer_ = this->create_wall_timer(
       std::chrono::milliseconds(static_cast<int>(status_period_s_ * 1000.0)),
       std::bind(&DockCoreNode::publishStatus, this));
 
+    // Trạng thái mặc định khi node mới boot.
     status_ = LinkStatus::DOCK_NOT_READY;
     reason_ = "boot_not_ready";
 
@@ -84,19 +90,22 @@ private:
 private:
   void onGpsRaw(const LinkGps::SharedPtr msg)
   {
+    // Chỉ nhận GPS raw từ đúng Dock đang cấu hình.
     if (msg->self_id != dock_id_) {
       return;
     }
-
+    // Bỏ qua GPS không hợp lệ hoặc chưa có fix 2D.
     if (!msg->gps_ok || msg->fix_type < LinkGps::FIX_2D) {
       gps_ok_ = false;
       return;
     }
 
+    // Lưu timestamp nhận GPS để publishStatus() kiểm tra freshness.
     gps_seen_ = true;
     gps_ok_ = true;
     last_gps_rx_time_ = this->now();
 
+    // Republish GPS đã hợp lệ ra topic GPS chính của Dock.
     gps_pub_->publish(*msg);
   }
 
@@ -104,6 +113,7 @@ private:
     const std::shared_ptr<SetLinkStatus::Request> request,
     std::shared_ptr<SetLinkStatus::Response> response)
   {
+    // Service này chỉ cho phép các status hợp lệ của Dock.
     if (
       request->status != LinkStatus::DOCK_READY &&
       request->status != LinkStatus::DOCK_NOT_READY &&
@@ -114,6 +124,7 @@ private:
       return;
     }
 
+    // Cập nhật status thủ công từ module khác.
     status_ = request->status;
     reason_ = request->reason.empty() ? "set_status" : request->reason;
 
@@ -123,6 +134,7 @@ private:
 
   bool gpsFresh() const
   {
+    // GPS fresh nếu đã từng nhận GPS và lần nhận gần nhất chưa quá gps_timeout_s.
     if (!gps_seen_) {
       return false;
     }
@@ -132,8 +144,11 @@ private:
 
   void publishStatus()
   {
+    // Kiểm tra GPS còn mới trước khi quyết định trạng thái Dock.
     const bool fresh = gpsFresh();
 
+    // Nếu bật auto-ready: GPS tốt thì READY, mất GPS thì NOT_READY.
+    // DOCK_CONTACTED được giữ nguyên để tránh auto override khi đang tiếp xúc UAV.
     if (auto_ready_from_gps_ && status_ != LinkStatus::DOCK_CONTACTED) {
       if (fresh && gps_ok_) {
         status_ = LinkStatus::DOCK_READY;
@@ -144,6 +159,7 @@ private:
       }
     }
 
+    // Đóng gói status Dock để UAV hoặc module khác theo dõi.
     LinkStatus msg;
     msg.interface_version = LinkStatus::INTERFACE_VERSION;
     msg.self_id = dock_id_;
@@ -154,17 +170,20 @@ private:
     msg.status = status_;
     msg.online = true;
     msg.gps_ok = fresh && gps_ok_;
+    // DockCore MVP hiện chưa theo dõi trạng thái peer UAV.
     msg.peer_seen = false;
     msg.peer_gps_ok = false;
     msg.peer_status_ok = false;
     msg.reason = reason_;
 
+    // Publish status định kỳ, mặc định /dock/dock_01/status.
     status_pub_->publish(msg);
   }
 };
 
 int main(int argc, char ** argv)
 {
+  // Vòng đời chuẩn của một ROS 2 node C++.
   rclcpp::init(argc, argv);
   auto node = std::make_shared<DockCoreNode>();
   rclcpp::spin(node);

@@ -8,6 +8,7 @@ uav_core_node:
 
     dock_gps_topic: "/dock/dock_01/gps"
     dock_status_topic: "/dock/dock_01/status"
+    target_gps_topic: "/target/gps"
 
     status_period_s: 1.0
     gps_timeout_s: 3.0
@@ -21,6 +22,6 @@ uav_core_node:
     # RC wanna takeoff config.
     # PX4 InputRc values[] là PWM raw, channel_index bắt đầu từ 0.
     wanna_takeoff_rc_enabled: true
-    wanna_takeoff_channel_index: 6
+    wanna_takeoff_channel_index: 16
     wanna_takeoff_pwm_threshold: 1700
     wanna_takeoff_require_rc_ok: true
