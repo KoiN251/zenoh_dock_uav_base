@@ -22,6 +22,6 @@ uav_core_node:
     # RC wanna takeoff config.
     # PX4 InputRc values[] là PWM raw, channel_index bắt đầu từ 0.
     wanna_takeoff_rc_enabled: true
-    wanna_takeoff_channel_index: 16
+    wanna_takeoff_channel_index: 7
     wanna_takeoff_pwm_threshold: 1700
     wanna_takeoff_require_rc_ok: true

@@ -158,7 +158,7 @@ private:
   double peer_timeout_s_{3.0};
 
   bool wanna_takeoff_rc_enabled_{true};
-  int wanna_takeoff_channel_index_{6};
+  int wanna_takeoff_channel_index_{8};
   int wanna_takeoff_pwm_threshold_{1700};
   bool wanna_takeoff_require_rc_ok_{true};
 
@@ -273,14 +273,64 @@ private:
     vel_d_m_s_ = msg->vz;
   }
 
+  // void onInputRc(const InputRc::SharedPtr msg)
+  // {
+  //   // Nếu tắt tính năng RC wanna takeoff thì bỏ qua toàn bộ input RC.
+  //   if (!wanna_takeoff_rc_enabled_) {
+  //     return;
+  //   }
+
+  //   // RC phải không lost/failsafe nếu config yêu cầu.
+  //   const bool rc_ok = !msg->rc_lost && !msg->rc_failsafe;
+
+  //   if (wanna_takeoff_require_rc_ok_ && !rc_ok) {
+  //     wanna_takeoff_rc_active_ = false;
+  //     return;
+  //   }
+
+  //   // Kiểm tra channel_index nằm trong mảng values của PX4 InputRc.
+  //   if (wanna_takeoff_channel_index_ < 0 ||
+  //     wanna_takeoff_channel_index_ >= static_cast<int>(msg->values.size()))
+  //   {
+  //     wanna_takeoff_rc_active_ = false;
+  //     return;
+  //   }
+
+  //   // channel_count cho biết số kênh RC thực sự có dữ liệu.
+  //   if (wanna_takeoff_channel_index_ >= static_cast<int>(msg->channel_count)) {
+  //     wanna_takeoff_rc_active_ = false;
+  //     return;
+  //   }
+
+  //   // Nếu PWM của kênh cấu hình vượt ngưỡng thì UAV muốn takeoff.
+  //   const uint16_t pwm = msg->values[static_cast<size_t>(wanna_takeoff_channel_index_)];
+  //   wanna_takeoff_rc_active_ = pwm >= static_cast<uint16_t>(wanna_takeoff_pwm_threshold_);
+  // }
   void onInputRc(const InputRc::SharedPtr msg)
   {
-    // Nếu tắt tính năng RC wanna takeoff thì bỏ qua toàn bộ input RC.
     if (!wanna_takeoff_rc_enabled_) {
+      RCLCPP_INFO_THROTTLE(
+        this->get_logger(), *this->get_clock(), 2000,
+        "InputRc received but wanna_takeoff_rc_enabled=false");
       return;
     }
 
-    // RC phải không lost/failsafe nếu config yêu cầu.
+    // RCLCPP_INFO_THROTTLE(
+    //   this->get_logger(), *this->get_clock(), 1000,
+    //   "InputRc rx: lost=%d failsafe=%d channel_count=%u input_source=%u ch_index=%d ch1=%u ch2=%u ch3=%u ch4=%u ch5=%u ch6=%u ch7=%u",
+    //   msg->rc_lost,
+    //   msg->rc_failsafe,
+    //   static_cast<unsigned>(msg->channel_count),
+    //   static_cast<unsigned>(msg->input_source),
+    //   wanna_takeoff_channel_index_,
+    //   static_cast<unsigned>(msg->values[0]),
+    //   static_cast<unsigned>(msg->values[1]),
+    //   static_cast<unsigned>(msg->values[2]),
+    //   static_cast<unsigned>(msg->values[3]),
+    //   static_cast<unsigned>(msg->values[4]),
+    //   static_cast<unsigned>(msg->values[5]),
+    //   static_cast<unsigned>(msg->values[6]));
+
     const bool rc_ok = !msg->rc_lost && !msg->rc_failsafe;
 
     if (wanna_takeoff_require_rc_ok_ && !rc_ok) {
@@ -288,7 +338,6 @@ private:
       return;
     }
 
-    // Kiểm tra channel_index nằm trong mảng values của PX4 InputRc.
     if (wanna_takeoff_channel_index_ < 0 ||
       wanna_takeoff_channel_index_ >= static_cast<int>(msg->values.size()))
     {
@@ -296,17 +345,28 @@ private:
       return;
     }
 
-    // channel_count cho biết số kênh RC thực sự có dữ liệu.
     if (wanna_takeoff_channel_index_ >= static_cast<int>(msg->channel_count)) {
+      // RCLCPP_WARN_THROTTLE(
+      //   this->get_logger(), *this->get_clock(), 2000,
+      //   "RC channel index %d out of real channel_count=%u. Note: CH6=index 5, CH7=index 6.",
+      //   wanna_takeoff_channel_index_,
+      //   static_cast<unsigned>(msg->channel_count));
+
       wanna_takeoff_rc_active_ = false;
       return;
     }
 
-    // Nếu PWM của kênh cấu hình vượt ngưỡng thì UAV muốn takeoff.
     const uint16_t pwm = msg->values[static_cast<size_t>(wanna_takeoff_channel_index_)];
     wanna_takeoff_rc_active_ = pwm >= static_cast<uint16_t>(wanna_takeoff_pwm_threshold_);
-  }
 
+    // RCLCPP_INFO_THROTTLE(
+    //   this->get_logger(), *this->get_clock(), 1000,
+    //   "RC wanna_takeoff: index=%d pwm=%u threshold=%d active=%d",
+    //   wanna_takeoff_channel_index_,
+    //   static_cast<unsigned>(pwm),
+    //   wanna_takeoff_pwm_threshold_,
+    //   wanna_takeoff_rc_active_);
+  }
   void onDockGps(const LinkGps::SharedPtr msg)
   {
     // Chỉ nhận GPS từ đúng Dock đang cấu hình.
