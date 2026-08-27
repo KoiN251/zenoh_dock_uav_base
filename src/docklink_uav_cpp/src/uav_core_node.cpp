@@ -22,7 +22,7 @@ namespace
 {
 float nanFloat()
 {
-  // Giá trị NaN dùng khi field float chưa có dữ liệu hợp lệ.
+  // NaN value used when a float field has no valid data.
   return std::numeric_limits<float>::quiet_NaN();
 }
 }  // namespace
@@ -43,7 +43,7 @@ public:
   UavCoreNode()
   : Node("uav_core_node")
   {
-    // Đọc cấu hình từ YAML/launch. Giá trị sau là default nếu không truyền param.
+    // Read configuration from YAML/launch. The following values are defaults.
     uav_id_ = this->declare_parameter<std::string>("uav_id", "uav_01");
     dock_id_ = this->declare_parameter<std::string>("dock_id", "dock_01");
 
@@ -79,31 +79,31 @@ public:
     wanna_takeoff_require_rc_ok_ =
       this->declare_parameter<bool>("wanna_takeoff_require_rc_ok", true);
 
-    // Publisher chính của UAV: GPS chuẩn DockLink link và status UAV.
+    // Main UAV publishers: standardized DockLink GPS and UAV status.
     gps_pub_ = this->create_publisher<LinkGps>(gps_topic_, rclcpp::SensorDataQoS());
     status_pub_ = this->create_publisher<LinkStatus>(status_topic_, 10);
-    // Bridge GPS Dock sang NavSatFix cho workspace/module khác dùng trực tiếp.
+    // Convert Dock GPS to NavSatFix for other workspaces/modules.
     target_gps_pub_ = this->create_publisher<NavSatFix>(target_gps_topic_, 10);
 
-    // Nhận global position từ PX4 để publish /uav/uav_01/gps.
+    // Receive global position from PX4 and publish /uav/uav_01/gps.
     px4_global_sub_ = this->create_subscription<VehicleGlobalPosition>(
       px4_global_position_topic_,
       rclcpp::SensorDataQoS(),
       std::bind(&UavCoreNode::onVehicleGlobalPosition, this, std::placeholders::_1));
 
-    // Nhận local velocity từ PX4, dùng kèm global position.
+    // Receive local velocity from PX4 and combine it with global position.
     px4_local_sub_ = this->create_subscription<VehicleLocalPosition>(
       px4_local_position_topic_,
       rclcpp::SensorDataQoS(),
       std::bind(&UavCoreNode::onVehicleLocalPosition, this, std::placeholders::_1));
 
-    // Nhận RC input từ PX4 để phát hiện trạng thái WANNA_TAKEOFF.
+    // Receive PX4 RC input to detect WANNA_TAKEOFF.
     px4_rc_sub_ = this->create_subscription<InputRc>(
       px4_input_rc_topic_,
       rclcpp::SensorDataQoS(),
       std::bind(&UavCoreNode::onInputRc, this, std::placeholders::_1));
 
-    // Theo dõi GPS và status của Dock để báo peer_seen/peer_gps_ok.
+    // Track Dock GPS and status to report peer_seen/peer_gps_ok.
     dock_gps_sub_ = this->create_subscription<LinkGps>(
       dock_gps_topic_,
       rclcpp::SensorDataQoS(),
@@ -114,7 +114,7 @@ public:
       10,
       std::bind(&UavCoreNode::onDockStatus, this, std::placeholders::_1));
 
-    // Service local cho module khác set trạng thái UAV.
+    // Local service for other modules to set the UAV status.
     set_status_srv_ = this->create_service<SetLinkStatus>(
       "/uav/" + uav_id_ + "/set_status",
       std::bind(
@@ -123,12 +123,12 @@ public:
         std::placeholders::_1,
         std::placeholders::_2));
 
-    // Publish status định kỳ theo status_period_s.
+    // Publish status periodically according to status_period_s.
     status_timer_ = this->create_wall_timer(
       std::chrono::milliseconds(static_cast<int>(status_period_s_ * 1000.0)),
       std::bind(&UavCoreNode::publishStatus, this));
 
-    // Trạng thái mặc định khi node mới boot.
+    // Default status when the node boots.
     status_ = LinkStatus::UAV_DISARMED;
     reason_ = "boot_disarmed";
 
@@ -206,18 +206,18 @@ private:
 private:
   void onVehicleGlobalPosition(const VehicleGlobalPosition::SharedPtr msg)
   {
-    // Đánh dấu đã nhận global position và cập nhật timestamp để kiểm tra freshness.
+    // Mark global position as received and update its timestamp for freshness checks.
     px4_global_seen_ = true;
     last_px4_global_rx_time_ = this->now();
 
-    // Chỉ dùng GPS khi PX4 báo lat/lon + altitude hợp lệ và không dead reckoning.
+    // Use GPS only when PX4 reports valid lat/lon and altitude without dead reckoning.
     px4_global_ok_ = msg->lat_lon_valid && msg->alt_valid && !msg->dead_reckoning;
 
     if (!px4_global_ok_) {
       return;
     }
 
-    // Đóng gói global position PX4 sang message GPS chung của DockLink link.
+    // Convert PX4 global position into the shared DockLink GPS message.
     LinkGps out;
     out.interface_version = LinkGps::INTERFACE_VERSION;
     out.self_id = uav_id_;
@@ -232,34 +232,34 @@ private:
     out.longitude_deg = msg->lon;
     out.altitude_amsl_m = static_cast<double>(msg->alt);
 
-    // Velocity lấy từ VehicleLocalPosition gần nhất nếu hợp lệ.
+    // Use the most recent valid VehicleLocalPosition velocity.
     out.velocity_valid = velocity_valid_;
     out.vel_n_m_s = velocity_valid_ ? vel_n_m_s_ : nanFloat();
     out.vel_e_m_s = velocity_valid_ ? vel_e_m_s_ : nanFloat();
     out.vel_d_m_s = velocity_valid_ ? vel_d_m_s_ : nanFloat();
-    // NED dùng D dương xuống dưới, nên climb lên trên = -vel_d.
+    // NED uses positive Down, so upward climb = -vel_d.
     out.climb_m_s = velocity_valid_ ? -vel_d_m_s_ : nanFloat();
 
-    // Hiện tại chưa lấy heading từ PX4 trong MVP này.
+    // This MVP does not currently read heading from PX4.
     out.heading_valid = false;
     out.heading_deg = nanFloat();
 
-    // PX4 cung cấp sai số ngang/dọc eph/epv.
+    // PX4 provides horizontal/vertical accuracy values eph/epv.
     out.eph_m = msg->eph;
     out.epv_m = msg->epv;
     out.reason = velocity_valid_ ? "px4_global_with_local_velocity" : "px4_global_no_velocity";
 
-    // Publish GPS UAV ra topic cấu hình, mặc định /uav/uav_01/gps.
+    // Publish UAV GPS on the configured topic, defaulting to /uav/uav_01/gps.
     gps_pub_->publish(out);
   }
 
   void onVehicleLocalPosition(const VehicleLocalPosition::SharedPtr msg)
   {
-    // Callback này chỉ lưu velocity mới nhất; GPS publish ở onVehicleGlobalPosition().
+    // This callback stores the latest velocity; GPS is published by onVehicleGlobalPosition().
     velocity_seen_ = true;
     velocity_valid_ = msg->v_xy_valid && msg->v_z_valid;
 
-    // Nếu PX4 báo velocity không hợp lệ thì reset các field velocity về NaN.
+    // Reset velocity fields to NaN when PX4 reports invalid velocity.
     if (!velocity_valid_) {
       vel_n_m_s_ = nanFloat();
       vel_e_m_s_ = nanFloat();
@@ -267,7 +267,7 @@ private:
       return;
     }
 
-    // PX4 local velocity dùng frame NED: vx North, vy East, vz Down.
+    // PX4 local velocity uses the NED frame: vx North, vy East, vz Down.
     vel_n_m_s_ = msg->vx;
     vel_e_m_s_ = msg->vy;
     vel_d_m_s_ = msg->vz;
@@ -275,12 +275,12 @@ private:
 
   // void onInputRc(const InputRc::SharedPtr msg)
   // {
-  //   // Nếu tắt tính năng RC wanna takeoff thì bỏ qua toàn bộ input RC.
+  //   // Ignore all RC input when RC wanna takeoff detection is disabled.
   //   if (!wanna_takeoff_rc_enabled_) {
   //     return;
   //   }
 
-  //   // RC phải không lost/failsafe nếu config yêu cầu.
+  //   // RC must not be lost or in failsafe when required by configuration.
   //   const bool rc_ok = !msg->rc_lost && !msg->rc_failsafe;
 
   //   if (wanna_takeoff_require_rc_ok_ && !rc_ok) {
@@ -288,7 +288,7 @@ private:
   //     return;
   //   }
 
-  //   // Kiểm tra channel_index nằm trong mảng values của PX4 InputRc.
+  //   // Check that channel_index is within the PX4 InputRc values array.
   //   if (wanna_takeoff_channel_index_ < 0 ||
   //     wanna_takeoff_channel_index_ >= static_cast<int>(msg->values.size()))
   //   {
@@ -296,13 +296,13 @@ private:
   //     return;
   //   }
 
-  //   // channel_count cho biết số kênh RC thực sự có dữ liệu.
+  //   // channel_count indicates how many RC channels contain data.
   //   if (wanna_takeoff_channel_index_ >= static_cast<int>(msg->channel_count)) {
   //     wanna_takeoff_rc_active_ = false;
   //     return;
   //   }
 
-  //   // Nếu PWM của kênh cấu hình vượt ngưỡng thì UAV muốn takeoff.
+  //   // The UAV requests takeoff when the configured channel exceeds the threshold.
   //   const uint16_t pwm = msg->values[static_cast<size_t>(wanna_takeoff_channel_index_)];
   //   wanna_takeoff_rc_active_ = pwm >= static_cast<uint16_t>(wanna_takeoff_pwm_threshold_);
   // }
@@ -369,17 +369,17 @@ private:
   }
   void onDockGps(const LinkGps::SharedPtr msg)
   {
-    // Chỉ nhận GPS từ đúng Dock đang cấu hình.
+    // Accept GPS only from the configured Dock.
     if (msg->self_id != dock_id_) {
       return;
     }
 
-    // Lưu trạng thái GPS Dock để publish peer_gps_ok trong status UAV.
+    // Store Dock GPS state for peer_gps_ok in the UAV status.
     dock_gps_seen_ = true;
     dock_gps_ok_ = msg->gps_ok && msg->fix_type >= LinkGps::FIX_2D;
     last_dock_gps_rx_time_ = this->now();
 
-    // Gửi GPS Dock sang topic NavSatFix để workspace khác có thể subscribe /target/gps.
+    // Publish Dock GPS as NavSatFix so other workspaces can subscribe to /target/gps.
     publishTargetGpsFromDock(*msg);
   }
 
@@ -397,7 +397,7 @@ private:
     out.longitude = gps.longitude_deg;
     out.altitude = gps.altitude_amsl_m;
 
-    // Không bridge covariance trong MVP này; chỉ báo covariance chưa biết.
+    // This MVP does not bridge covariance; report covariance as unknown.
     out.position_covariance_type = NavSatFix::COVARIANCE_TYPE_UNKNOWN;
 
     target_gps_pub_->publish(out);
@@ -405,12 +405,12 @@ private:
 
   void onDockStatus(const LinkStatus::SharedPtr msg)
   {
-    // Chỉ nhận status từ đúng Dock đang cấu hình.
+    // Accept status only from the configured Dock.
     if (msg->self_id != dock_id_) {
       return;
     }
 
-    // Lưu trạng thái online của Dock để publish peer_status_ok.
+    // Store Dock online state for peer_status_ok.
     dock_status_seen_ = true;
     dock_status_ok_ = msg->online;
     last_dock_status_rx_time_ = this->now();
@@ -420,7 +420,7 @@ private:
     const std::shared_ptr<SetLinkStatus::Request> request,
     std::shared_ptr<SetLinkStatus::Response> response)
   {
-    // Service này chỉ cho phép các status hợp lệ của UAV.
+    // This service accepts only valid UAV statuses.
     if (
       request->status != LinkStatus::UAV_APPROACHING &&
       request->status != LinkStatus::UAV_DISARMED &&
@@ -431,7 +431,7 @@ private:
       return;
     }
 
-    // manual_status_ là status nền; RC wanna takeoff có thể override tạm thời.
+    // manual_status_ is the base status; RC wanna takeoff can temporarily override it.
     manual_status_ = request->status;
     status_ = request->status;
     reason_ = request->reason.empty() ? "set_status" : request->reason;
@@ -442,7 +442,7 @@ private:
 
   bool px4GlobalFresh() const
   {
-    // GPS UAV được xem là fresh nếu vừa nhận PX4 global position trong timeout.
+    // UAV GPS is fresh when PX4 global position was received within the timeout.
     if (!px4_global_seen_) {
       return false;
     }
@@ -451,7 +451,7 @@ private:
 
   bool dockGpsFresh() const
   {
-    // GPS Dock fresh nếu vừa nhận /dock/.../gps trong peer_timeout_s.
+    // Dock GPS is fresh when /dock/.../gps was received within peer_timeout_s.
     if (!dock_gps_seen_) {
       return false;
     }
@@ -460,7 +460,7 @@ private:
 
   bool dockStatusFresh() const
   {
-    // Status Dock fresh nếu vừa nhận /dock/.../status trong peer_timeout_s.
+    // Dock status is fresh when /dock/.../status was received within peer_timeout_s.
     if (!dock_status_seen_) {
       return false;
     }
@@ -469,7 +469,7 @@ private:
 
   void publishStatus()
   {
-    // RC active được ưu tiên hơn manual status để báo UAV muốn takeoff tức thời.
+    // Active RC input takes priority over manual status for an immediate takeoff request.
     if (wanna_takeoff_rc_active_) {
       status_ = LinkStatus::UAV_WANNA_TAKEOFF;
       reason_ = "rc_wanna_takeoff";
@@ -480,7 +480,7 @@ private:
       }
     }
 
-    // Đóng gói status UAV và tình trạng peer Dock.
+    // Package UAV status and Dock peer health.
     LinkStatus msg;
     msg.interface_version = LinkStatus::INTERFACE_VERSION;
     msg.self_id = uav_id_;
@@ -496,14 +496,14 @@ private:
     msg.peer_status_ok = dockStatusFresh() && dock_status_ok_;
     msg.reason = reason_;
 
-    // Publish status định kỳ, mặc định /uav/uav_01/status.
+    // Publish status periodically, defaulting to /uav/uav_01/status.
     status_pub_->publish(msg);
   }
 };
 
 int main(int argc, char ** argv)
 {
-  // Vòng đời chuẩn của một ROS 2 node C++.
+  // Standard ROS 2 C++ node lifecycle.
   rclcpp::init(argc, argv);
   auto node = std::make_shared<UavCoreNode>();
   rclcpp::spin(node);

@@ -1,24 +1,24 @@
-# Tự động khởi động DockLink bằng systemd
+# DockLink systemd autostart
 
-Tài liệu này hướng dẫn chạy DockLink tự động sau khi máy khởi động. Mỗi thiết bị dùng một service all-in-one; script chính quản lý Zenoh bridge và node ROS 2 tương ứng.
+This guide configures DockLink to start automatically after boot. Each computer uses one all-in-one service; the main script manages the Zenoh bridge and the corresponding ROS 2 nodes.
 
-## 1. Mô hình service
+## 1. Service model
 
 ```text
 network-online.target
         │
-        ├─ netbird.service       (nếu dùng VPN)
+        ├─ netbird.service       (if using a VPN)
         ├─ gpsd.service          (Dock)
         └─ docklink-*.service
                 ├─ Zenoh bridge
                 └─ ROS 2 nodes
 ```
 
-Dock chạy `scripts/run_dock_all.sh`. UAV chạy `scripts/run_uav_all.sh <DOCK_IP>`. Không tạo thêm service Zenoh riêng nếu bridge đã được khởi động bên trong hai script này.
+The Dock runs `scripts/run_dock_all.sh`. The UAV runs `scripts/run_uav_all.sh <DOCK_IP>`. Do not create a separate Zenoh service if the bridge is already started by these scripts.
 
-## 2. Chuẩn bị
+## 2. Preparation
 
-Thay các giá trị sau bằng thông tin trên máy của bạn:
+Replace these values with the values for your computer:
 
 ```text
 WORKSPACE_DIR=/home/your-user/docklink_cpp_ws
@@ -27,28 +27,28 @@ DOCK_IP=100.x.y.z
 ROS_DOMAIN_ID=42
 ```
 
-Build và chạy tay trước khi bật autostart:
+Build and run the scripts manually before enabling autostart:
 
 ```bash
 cd /home/your-user/docklink_cpp_ws
 chmod +x scripts/*.sh
 source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install
-./scripts/run_dock_all.sh          # trên Dock
-./scripts/run_uav_all.sh 100.x.y.z # trên UAV
+./scripts/run_dock_all.sh           # on the Dock
+./scripts/run_uav_all.sh 100.x.y.z  # on the UAV
 ```
 
-Nếu chạy tay còn lỗi, hãy sửa môi trường hoặc script trước. Dock cần `gpsd`; UAV cần PX4/MicroXRCEAgent; cả hai cần `zenoh-bridge-ros2dds`.
+If manual startup still fails, fix the environment or scripts first. The Dock needs `gpsd`; the UAV needs PX4/MicroXRCEAgent; both computers need `zenoh-bridge-ros2dds`.
 
-## 3. Service Dock
+## 3. Dock service
 
-Tạo file:
+Create the unit file:
 
 ```bash
 sudo nano /etc/systemd/system/docklink-dock-all.service
 ```
 
-Nội dung:
+Use this content:
 
 ```ini
 [Unit]
@@ -83,17 +83,17 @@ KillMode=control-group
 WantedBy=multi-user.target
 ```
 
-Nếu máy không dùng NetBird, xóa `netbird.service` khỏi `After` và `Wants`, đồng thời xóa dòng `Requires=netbird.service`. Nếu GPS không dùng gpsd, xóa `gpsd.socket gpsd.service` khỏi `After` và `Wants`.
+If the computer does not use NetBird, remove `netbird.service` from `After` and `Wants`, and remove `Requires=netbird.service`. If the Dock does not use gpsd, remove `gpsd.socket gpsd.service` from `After` and `Wants`.
 
-## 4. Service UAV
+## 4. UAV service
 
-Tạo file:
+Create the unit file:
 
 ```bash
 sudo nano /etc/systemd/system/docklink-uav-all.service
 ```
 
-Nội dung:
+Use this content:
 
 ```ini
 [Unit]
@@ -129,11 +129,11 @@ KillMode=control-group
 WantedBy=multi-user.target
 ```
 
-`ExecStart` của systemd không thực hiện shell expansion giống terminal. Nếu muốn cố định IP, thay `${DOCK_NETBIRD_IP}` trực tiếp bằng IP thật, ví dụ `100.87.209.105`.
+`ExecStart` supports systemd environment expansion, but replacing `${DOCK_NETBIRD_IP}` with the actual IP is clearer for a fixed deployment, for example `100.87.209.105`.
 
-Nếu ứng dụng UAV cần một service khác như precision landing, thêm service đó vào `After`/`Wants` sau khi xác nhận tên unit thực tế. Chỉ dùng `Requires` nếu UAV phải dừng khi dependency thất bại.
+If the UAV application depends on another service, such as precision landing, add that service to `After` and `Wants` after confirming its real unit name. Use `Requires` only when the UAV application must stop if that dependency fails.
 
-## 5. Enable, start và kiểm tra
+## 5. Enable, start, and inspect
 
 ```bash
 sudo systemctl daemon-reload
@@ -144,7 +144,7 @@ sudo systemctl status docklink-dock-all.service --no-pager -l
 sudo journalctl -u docklink-dock-all.service -n 150 --no-pager -l
 ```
 
-Trên UAV:
+On the UAV:
 
 ```bash
 sudo systemctl daemon-reload
@@ -154,14 +154,14 @@ sudo systemctl status docklink-uav-all.service --no-pager -l
 sudo journalctl -u docklink-uav-all.service -n 150 --no-pager -l
 ```
 
-Theo dõi log trực tiếp:
+Follow logs in real time:
 
 ```bash
 sudo journalctl -u docklink-dock-all.service -f
 sudo journalctl -u docklink-uav-all.service -f
 ```
 
-## 6. Kiểm tra sau khi khởi động
+## 6. Post-boot checks
 
 ```bash
 ps -ef | grep -E "run_bridge|run_dock_all|run_uav_all|zenoh-bridge-ros2dds|dock_core|uav_core" | grep -v grep
@@ -173,34 +173,34 @@ ros2 topic echo /dock/dock_01/status --once
 ros2 topic echo /uav/uav_01/status --once
 ```
 
-Ở Dock cần thấy gpsd lắng nghe `2947`; ở UAV cần thấy các topic PX4 `/fmu/out/...`. Nếu không thấy topic peer, kiểm tra IP, firewall cổng `7447`, VPN và log của hai bridge.
+On the Dock, verify that gpsd is listening on `2947`. On the UAV, verify that PX4 `/fmu/out/...` topics exist. If peer topics are missing, check the IP address, firewall port `7447`, VPN, and both bridge logs.
 
-## 7. Tắt hoặc gỡ autostart
+## 7. Disable or remove autostart
 
 ```bash
 sudo systemctl disable --now docklink-dock-all.service
 sudo systemctl disable --now docklink-uav-all.service
 ```
 
-Khi đổi từ các service cũ sang service mới, hãy dừng và disable service cũ để tránh chạy trùng node hoặc Zenoh bridge. Có thể liệt kê các unit liên quan bằng:
+When migrating from older services, stop and disable them to avoid duplicate nodes or Zenoh bridges:
 
 ```bash
 systemctl list-units --type=service --all | grep -E "docklink|zenoh|gpsd"
 ```
 
-## 8. Chẩn đoán lỗi thường gặp
+## 8. Troubleshooting
 
 ```bash
-# Lỗi service và dependency
+# Service and dependency errors
 sudo systemctl status docklink-dock-all.service --no-pager -l
 sudo journalctl -xeu docklink-dock-all.service --no-pager -l
 
-# Bridge không kết nối
+# Bridge connection errors
 sudo journalctl -u docklink-uav-all.service -n 300 --no-pager | grep -E "bridge|connect|7447|route"
 
-# Service bị đánh dấu failed sau nhiều lần restart
+# Service marked failed after repeated restarts
 sudo systemctl reset-failed docklink-dock-all.service
 sudo systemctl reset-failed docklink-uav-all.service
 ```
 
-Nguyên tắc kiểm tra là chạy từng lớp: chạy node ROS 2 local, kiểm tra topic, chạy bridge Dock, kiểm tra cổng `7447`, chạy bridge UAV, rồi mới bật service all-in-one.
+Debug one layer at a time: start the local ROS 2 node, inspect topics, start the Dock bridge, verify port `7447`, start the UAV bridge, and only then enable the all-in-one services.

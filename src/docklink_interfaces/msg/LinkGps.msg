@@ -1,9 +1,9 @@
-# GPS message dùng chung cho Dock và UAV.
-# Chỉ publish khi fix 2D hoặc 3D hợp lệ.
+# Shared GPS message for the Dock and UAV.
+# Published only when a valid 2D or 3D fix is available.
 #
 # altitude_amsl_m: altitude above mean sea level.
 # vel_n/e/d_m_s: velocity in NED frame.
-# climb_m_s: >0 nghĩa là đang leo lên.
+# climb_m_s: >0 means the vehicle is climbing.
 #
 # Dock source: gpsd
 # UAV source: px4_vehicle_global_position + px4_vehicle_local_position

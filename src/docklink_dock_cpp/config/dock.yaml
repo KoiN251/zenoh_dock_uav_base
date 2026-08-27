@@ -4,13 +4,13 @@ dock_gpsd_bridge_node:
     gpsd_host: "127.0.0.1"
     gpsd_port: 2947
 
-    # gpsd_bridge publish topic nội bộ.
+    # Internal topic published by the gpsd bridge.
     gps_raw_topic: "/dock/dock_01/gps_raw"
 
-    # Chỉ publish khi mode >= 2.
+    # Publish only when mode >= 2.
     min_fix_type: 2
 
-    # Nếu gpsd không có altMSL thì dùng altHAE.
+    # Use altHAE when gpsd does not provide altMSL.
     allow_alt_hae_fallback: true
 
 dock_core_node:
@@ -25,6 +25,6 @@ dock_core_node:
     status_period_s: 1.0
     gps_timeout_s: 3.0
 
-    # Nếu true: có GPS fresh thì tự READY, mất GPS thì NOT_READY.
-    # Nếu status đang CONTACTED thì không auto override.
+    # If true: automatically set READY when GPS is fresh and NOT_READY when it is lost.
+    # Do not automatically override CONTACTED.
     auto_ready_from_gps: true
