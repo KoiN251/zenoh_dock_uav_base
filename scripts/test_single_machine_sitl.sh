@@ -36,20 +36,20 @@ fi
 
 echo ""
 echo "[test] Starting dock_core_node only. GPSD bridge is skipped; fake GPS will be published."
-ros2 run ctuav_dock_cpp dock_core_node \
-  --ros-args --params-file "$WS_DIR/src/ctuav_dock_cpp/config/dock.yaml" &
+ros2 run docklink_dock_cpp dock_core_node \
+  --ros-args --params-file "$WS_DIR/src/docklink_dock_cpp/config/dock.yaml" &
 PIDS+=("$!")
 
 sleep 1
 
 echo "[test] Starting uav_core_node."
-ros2 launch ctuav_uav_cpp uav.launch.py &
+ros2 launch docklink_uav_cpp uav.launch.py &
 PIDS+=("$!")
 
 sleep 2
 
 echo "[test] Starting fake Dock GPS at 10 Hz -> /dock/dock_01/gps_raw"
-ros2 topic pub -r 10 /dock/dock_01/gps_raw ctuav_link_interfaces/msg/LinkGps "{
+ros2 topic pub -r 10 /dock/dock_01/gps_raw docklink_interfaces/msg/LinkGps "{
 interface_version: 1,
 self_id: 'dock_01',
 frame_id: 'wgs84',
@@ -71,7 +71,7 @@ heading_deg: 90.0,
 eph_m: 0.5,
 epv_m: 0.8,
 reason: 'fake_gps'
-}" >/tmp/ctuav_fake_dock_gps.log 2>&1 &
+}" >/tmp/docklink_fake_dock_gps.log 2>&1 &
 PIDS+=("$!")
 
 sleep 3
@@ -94,19 +94,19 @@ timeout 5s ros2 topic echo /uav/uav_01/gps --once || echo "[WARN] No /uav/uav_01
 
 echo ""
 echo "==================== TEST 5: Set UAV approaching by service ===================="
-timeout 5s ros2 service call /uav/uav_01/set_status ctuav_link_interfaces/srv/SetLinkStatus "{status: 20, reason: 'test_approaching'}" || true
+timeout 5s ros2 service call /uav/uav_01/set_status docklink_interfaces/srv/SetLinkStatus "{status: 20, reason: 'test_approaching'}" || true
 sleep 1
 timeout 5s ros2 topic echo /uav/uav_01/status --once || true
 
 echo ""
 echo "==================== TEST 6: Set UAV wanna_takeoff by service ===================="
-timeout 5s ros2 service call /uav/uav_01/set_status ctuav_link_interfaces/srv/SetLinkStatus "{status: 22, reason: 'test_wanna_takeoff'}" || true
+timeout 5s ros2 service call /uav/uav_01/set_status docklink_interfaces/srv/SetLinkStatus "{status: 22, reason: 'test_wanna_takeoff'}" || true
 sleep 1
 timeout 5s ros2 topic echo /uav/uav_01/status --once || true
 
 echo ""
 echo "==================== TEST 7: Set Dock contacted ===================="
-timeout 5s ros2 service call /dock/dock_01/set_status ctuav_link_interfaces/srv/SetLinkStatus "{status: 12, reason: 'test_contacted'}" || true
+timeout 5s ros2 service call /dock/dock_01/set_status docklink_interfaces/srv/SetLinkStatus "{status: 12, reason: 'test_contacted'}" || true
 sleep 1
 timeout 5s ros2 topic echo /dock/dock_01/status --once || true
 

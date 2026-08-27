@@ -1,10 +1,10 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>ctuav_uav_cpp</name>
+  <name>docklink_uav_cpp</name>
   <version>0.1.0</version>
-  <description>UAV-side C++ node for CTUAV Dock-UAV GPS/status link.</description>
+  <description>UAV-side C++ node for DockLink Dock-UAV GPS/status link.</description>
 
-  <maintainer email="dev@ctuav.local">CTUAV</maintainer>
+  <maintainer email="dev@docklink.local">DockLink</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
@@ -12,7 +12,7 @@
   <depend>rclcpp</depend>
   <depend>px4_msgs</depend>
   <depend>sensor_msgs</depend>
-  <depend>ctuav_link_interfaces</depend>
+  <depend>docklink_interfaces</depend>
 
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>

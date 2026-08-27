@@ -23,7 +23,7 @@ timeout 5s ros2 topic list | grep '/fmu/out' || true
 
 echo ""
 echo "[uav-test] Starting uav_core_node..."
-ros2 launch ctuav_uav_cpp uav.launch.py &
+ros2 launch docklink_uav_cpp uav.launch.py &
 PIDS+=("$!")
 
 sleep 3
@@ -38,13 +38,13 @@ timeout 5s ros2 topic echo /uav/uav_01/status --once || true
 
 echo ""
 echo "==================== Set UAV approaching ===================="
-timeout 5s ros2 service call /uav/uav_01/set_status ctuav_link_interfaces/srv/SetLinkStatus "{status: 20, reason: 'test_approaching'}" || true
+timeout 5s ros2 service call /uav/uav_01/set_status docklink_interfaces/srv/SetLinkStatus "{status: 20, reason: 'test_approaching'}" || true
 sleep 1
 timeout 5s ros2 topic echo /uav/uav_01/status --once || true
 
 echo ""
 echo "==================== Set UAV wanna_takeoff ===================="
-timeout 5s ros2 service call /uav/uav_01/set_status ctuav_link_interfaces/srv/SetLinkStatus "{status: 22, reason: 'test_wanna_takeoff'}" || true
+timeout 5s ros2 service call /uav/uav_01/set_status docklink_interfaces/srv/SetLinkStatus "{status: 22, reason: 'test_wanna_takeoff'}" || true
 sleep 1
 timeout 5s ros2 topic echo /uav/uav_01/status --once || true
 

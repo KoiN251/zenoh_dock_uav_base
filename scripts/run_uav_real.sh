@@ -23,4 +23,4 @@ echo "[uav] Starting UAV real node:"
 echo "      - uav_core_node"
 echo ""
 
-exec ros2 launch ctuav_uav_cpp uav.launch.py
+exec ros2 launch docklink_uav_cpp uav.launch.py

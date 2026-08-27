@@ -8,4 +8,4 @@ echo "[uav] Starting C++ UAV node"
 echo "[uav] Node:"
 echo "  - uav_core_node"
 
-exec ros2 launch ctuav_uav_cpp uav.launch.py
+exec ros2 launch docklink_uav_cpp uav.launch.py

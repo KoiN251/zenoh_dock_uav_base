@@ -28,4 +28,4 @@ echo "       - dock_gpsd_bridge_node"
 echo "       - dock_core_node"
 echo ""
 
-exec ros2 launch ctuav_dock_cpp dock.launch.py
+exec ros2 launch docklink_dock_cpp dock.launch.py

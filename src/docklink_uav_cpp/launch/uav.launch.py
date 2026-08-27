@@ -6,12 +6,12 @@ import os
 
 
 def generate_launch_description():
-    pkg_share = get_package_share_directory('ctuav_uav_cpp')
+    pkg_share = get_package_share_directory('docklink_uav_cpp')
     config_file = os.path.join(pkg_share, 'config', 'uav.yaml')
 
     return LaunchDescription([
         Node(
-            package='ctuav_uav_cpp',
+            package='docklink_uav_cpp',
             executable='uav_core_node',
             name='uav_core_node',
             output='screen',

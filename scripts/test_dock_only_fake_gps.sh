@@ -18,14 +18,14 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 echo "[dock-test] Starting dock_core_node only..."
-ros2 run ctuav_dock_cpp dock_core_node \
-  --ros-args --params-file "$WS_DIR/src/ctuav_dock_cpp/config/dock.yaml" &
+ros2 run docklink_dock_cpp dock_core_node \
+  --ros-args --params-file "$WS_DIR/src/docklink_dock_cpp/config/dock.yaml" &
 PIDS+=("$!")
 
 sleep 1
 
 echo "[dock-test] Publishing fake GPS raw at 10 Hz..."
-ros2 topic pub -r 10 /dock/dock_01/gps_raw ctuav_link_interfaces/msg/LinkGps "{
+ros2 topic pub -r 10 /dock/dock_01/gps_raw docklink_interfaces/msg/LinkGps "{
 interface_version: 1,
 self_id: 'dock_01',
 frame_id: 'wgs84',
@@ -47,7 +47,7 @@ heading_deg: 0.0,
 eph_m: 0.5,
 epv_m: 0.8,
 reason: 'fake_gps'
-}" >/tmp/ctuav_fake_dock_gps.log 2>&1 &
+}" >/tmp/docklink_fake_dock_gps.log 2>&1 &
 PIDS+=("$!")
 
 sleep 2

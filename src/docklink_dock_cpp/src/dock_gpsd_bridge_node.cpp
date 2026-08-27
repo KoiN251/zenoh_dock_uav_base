@@ -15,11 +15,11 @@
 #include <string>
 
 #include "rclcpp/rclcpp.hpp"
-#include "ctuav_link_interfaces/msg/link_gps.hpp"
+#include "docklink_interfaces/msg/link_gps.hpp"
 
 namespace
 {
-using LinkGps = ctuav_link_interfaces::msg::LinkGps;
+using LinkGps = docklink_interfaces::msg::LinkGps;
 
 std::chrono::milliseconds ms(int value)
 {
@@ -274,7 +274,7 @@ private:
     const bool has_track = extractNumber(line, "track", track);
     const bool has_climb = extractNumber(line, "climb", climb);
 
-    // Đóng gói dữ liệu gpsd sang message GPS chung của CTUAV link.
+    // Đóng gói dữ liệu gpsd sang message GPS chung của DockLink link.
     LinkGps msg;
     msg.interface_version = LinkGps::INTERFACE_VERSION;
     msg.self_id = dock_id_;

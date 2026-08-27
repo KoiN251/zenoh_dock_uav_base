@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
-project(ctuav_uav_cpp)
+project(docklink_dock_cpp)
 
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
@@ -10,23 +10,29 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(px4_msgs REQUIRED)
-find_package(sensor_msgs REQUIRED)
-find_package(ctuav_link_interfaces REQUIRED)
+find_package(docklink_interfaces REQUIRED)
 
-add_executable(uav_core_node
-  src/uav_core_node.cpp
+add_executable(dock_gpsd_bridge_node
+  src/dock_gpsd_bridge_node.cpp
 )
 
-ament_target_dependencies(uav_core_node
+ament_target_dependencies(dock_gpsd_bridge_node
   rclcpp
-  px4_msgs
-  sensor_msgs
-  ctuav_link_interfaces
+  docklink_interfaces
+)
+
+add_executable(dock_core_node
+  src/dock_core_node.cpp
+)
+
+ament_target_dependencies(dock_core_node
+  rclcpp
+  docklink_interfaces
 )
 
 install(TARGETS
-  uav_core_node
+  dock_gpsd_bridge_node
+  dock_core_node
   DESTINATION lib/${PROJECT_NAME}
 )
 

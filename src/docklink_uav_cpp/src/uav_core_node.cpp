@@ -14,9 +14,9 @@
 #include "sensor_msgs/msg/nav_sat_fix.hpp"
 #include "sensor_msgs/msg/nav_sat_status.hpp"
 
-#include "ctuav_link_interfaces/msg/link_gps.hpp"
-#include "ctuav_link_interfaces/msg/link_status.hpp"
-#include "ctuav_link_interfaces/srv/set_link_status.hpp"
+#include "docklink_interfaces/msg/link_gps.hpp"
+#include "docklink_interfaces/msg/link_status.hpp"
+#include "docklink_interfaces/srv/set_link_status.hpp"
 
 namespace
 {
@@ -34,9 +34,9 @@ public:
   using VehicleLocalPosition = px4_msgs::msg::VehicleLocalPosition;
   using InputRc = px4_msgs::msg::InputRc;
 
-  using LinkGps = ctuav_link_interfaces::msg::LinkGps;
-  using LinkStatus = ctuav_link_interfaces::msg::LinkStatus;
-  using SetLinkStatus = ctuav_link_interfaces::srv::SetLinkStatus;
+  using LinkGps = docklink_interfaces::msg::LinkGps;
+  using LinkStatus = docklink_interfaces::msg::LinkStatus;
+  using SetLinkStatus = docklink_interfaces::srv::SetLinkStatus;
   using NavSatFix = sensor_msgs::msg::NavSatFix;
   using NavSatStatus = sensor_msgs::msg::NavSatStatus;
 
@@ -79,7 +79,7 @@ public:
     wanna_takeoff_require_rc_ok_ =
       this->declare_parameter<bool>("wanna_takeoff_require_rc_ok", true);
 
-    // Publisher chính của UAV: GPS chuẩn CTUAV link và status UAV.
+    // Publisher chính của UAV: GPS chuẩn DockLink link và status UAV.
     gps_pub_ = this->create_publisher<LinkGps>(gps_topic_, rclcpp::SensorDataQoS());
     status_pub_ = this->create_publisher<LinkStatus>(status_topic_, 10);
     // Bridge GPS Dock sang NavSatFix cho workspace/module khác dùng trực tiếp.
@@ -217,7 +217,7 @@ private:
       return;
     }
 
-    // Đóng gói global position PX4 sang message GPS chung của CTUAV link.
+    // Đóng gói global position PX4 sang message GPS chung của DockLink link.
     LinkGps out;
     out.interface_version = LinkGps::INTERFACE_VERSION;
     out.self_id = uav_id_;

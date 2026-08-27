@@ -5,16 +5,16 @@
 
 #include "rclcpp/rclcpp.hpp"
 
-#include "ctuav_link_interfaces/msg/link_gps.hpp"
-#include "ctuav_link_interfaces/msg/link_status.hpp"
-#include "ctuav_link_interfaces/srv/set_link_status.hpp"
+#include "docklink_interfaces/msg/link_gps.hpp"
+#include "docklink_interfaces/msg/link_status.hpp"
+#include "docklink_interfaces/srv/set_link_status.hpp"
 
 class DockCoreNode : public rclcpp::Node
 {
 public:
-  using LinkGps = ctuav_link_interfaces::msg::LinkGps;
-  using LinkStatus = ctuav_link_interfaces::msg::LinkStatus;
-  using SetLinkStatus = ctuav_link_interfaces::srv::SetLinkStatus;
+  using LinkGps = docklink_interfaces::msg::LinkGps;
+  using LinkStatus = docklink_interfaces::msg::LinkStatus;
+  using SetLinkStatus = docklink_interfaces::srv::SetLinkStatus;
 
   DockCoreNode()
   : Node("dock_core_node")

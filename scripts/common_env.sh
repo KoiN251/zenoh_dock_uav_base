@@ -5,10 +5,18 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+# ROS 2 Jazzy's setup files may reference variables that are unset when
+# nounset is enabled, so temporarily disable it while loading the environment.
+set +u
 source /opt/ros/jazzy/setup.bash
-source "$WS_DIR/install/setup.bash"
+if [ -f "$WS_DIR/install/setup.bash" ]; then
+  source "$WS_DIR/install/setup.bash"
+else
+  echo "[WARN] $WS_DIR/install/setup.bash not found. Run colcon build first."
+fi
+set -u
 
-# Domain nội bộ của hệ CTUAV
+# Domain nội bộ của hệ DockLink
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-42}"
 
 # Dùng LOCALHOST nếu bạn bridge qua Zenoh/rmw_zenoh riêng.

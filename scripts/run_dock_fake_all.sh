@@ -22,14 +22,14 @@ PIDS+=("$!")
 sleep 1
 
 echo "[dock-fake-all] starting dock_core_node only..."
-ros2 run ctuav_dock_cpp dock_core_node \
-  --ros-args --params-file src/ctuav_dock_cpp/config/dock.yaml &
+ros2 run docklink_dock_cpp dock_core_node \
+  --ros-args --params-file src/docklink_dock_cpp/config/dock.yaml &
 PIDS+=("$!")
 
 sleep 1
 
 echo "[dock-fake-all] publishing fake GPS to /dock/dock_01/gps_raw..."
-ros2 topic pub -r 10 /dock/dock_01/gps_raw ctuav_link_interfaces/msg/LinkGps "{
+ros2 topic pub -r 10 /dock/dock_01/gps_raw docklink_interfaces/msg/LinkGps "{
 interface_version: 1,
 self_id: 'dock_01',
 frame_id: 'wgs84',
